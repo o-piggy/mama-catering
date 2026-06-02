@@ -19,6 +19,8 @@ const Cart = () => {
   }, [isCartOpen]);
 
   const totalPrice = cartItems.reduce((acc, item) => acc + item.totalPrice, 0);
+  const SHIPPING_FEE = 30000;
+  const grandTotal = totalPrice > 0 ? totalPrice + SHIPPING_FEE : 0;
 
   const handleCheckoutSubmit = (e) => {
     e.preventDefault();
@@ -30,7 +32,7 @@ const Cart = () => {
     addOrder({
       id: orderId,
       items: cartItems,
-      totalPrice,
+      totalPrice: grandTotal,
       customerInfo: formData,
       status: 'Diproses' // Initial status after mock payment
     });
@@ -136,10 +138,22 @@ const Cart = () => {
                   </div>
                   <div>
                     <label className="block font-bold mb-2">Metode Pembayaran</label>
-                    <select value={formData.payment} onChange={e => setFormData({...formData, payment: e.target.value})} className="w-full p-3 border-2 border-dark bg-white focus:outline-none focus:ring-4 focus:ring-mustard brutal-shadow">
-                      <option value="transfer">Transfer Bank (BCA)</option>
-                      <option value="qris">QRIS / E-Wallet</option>
-                    </select>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <button 
+                        type="button"
+                        onClick={() => setFormData({...formData, payment: 'transfer'})}
+                        className={`p-4 border-2 border-dark brutal-shadow font-bold text-center transition-all ${formData.payment === 'transfer' ? 'bg-mustard rotate-1' : 'bg-white hover:bg-cream hover:-rotate-1'}`}
+                      >
+                        Transfer Bank (BCA)
+                      </button>
+                      <button 
+                        type="button"
+                        onClick={() => setFormData({...formData, payment: 'qris'})}
+                        className={`p-4 border-2 border-dark brutal-shadow font-bold text-center transition-all ${formData.payment === 'qris' ? 'bg-mustard -rotate-1' : 'bg-white hover:bg-cream hover:rotate-1'}`}
+                      >
+                        QRIS / E-Wallet
+                      </button>
+                    </div>
                   </div>
                 </form>
               )}
@@ -147,8 +161,16 @@ const Cart = () => {
               {checkoutStep === 3 && (
                 <div className="text-center">
                   <div className="bg-white border-brutal p-6 brutal-shadow mb-6">
-                    <h3 className="text-xl font-bold mb-2">Total Tagihan</h3>
-                    <div className="text-4xl font-black text-brick mb-4">Rp {totalPrice.toLocaleString('id-ID')}</div>
+                    <h3 className="text-xl font-bold mb-4 border-b-2 border-dark inline-block pb-1">Rincian Tagihan</h3>
+                    <div className="flex justify-between text-sm opacity-80 mb-2">
+                      <span>Subtotal</span>
+                      <span>Rp {totalPrice.toLocaleString('id-ID')}</span>
+                    </div>
+                    <div className="flex justify-between text-sm opacity-80 mb-4 border-b-2 border-dark border-dashed pb-4">
+                      <span>Biaya Pengiriman</span>
+                      <span>Rp {SHIPPING_FEE.toLocaleString('id-ID')}</span>
+                    </div>
+                    <div className="text-4xl font-black text-brick mb-4">Rp {grandTotal.toLocaleString('id-ID')}</div>
                     
                     {formData.payment === 'transfer' ? (
                       <>
@@ -176,9 +198,17 @@ const Cart = () => {
             <div className="p-6 border-t-4 border-dark bg-white">
               {checkoutStep === 1 && cartItems.length > 0 && (
                 <>
-                  <div className="flex justify-between items-center mb-4 text-xl">
-                    <span>Total</span>
-                    <span className="font-bold">Rp {totalPrice.toLocaleString('id-ID')}</span>
+                  <div className="flex justify-between items-center mb-1 text-sm opacity-80">
+                    <span>Subtotal</span>
+                    <span>Rp {totalPrice.toLocaleString('id-ID')}</span>
+                  </div>
+                  <div className="flex justify-between items-center mb-4 text-sm opacity-80">
+                    <span>Ongkir</span>
+                    <span>Rp {SHIPPING_FEE.toLocaleString('id-ID')}</span>
+                  </div>
+                  <div className="flex justify-between items-center mb-4 text-xl border-t-2 border-dark pt-2">
+                    <span>Total Tagihan</span>
+                    <span className="font-bold">Rp {grandTotal.toLocaleString('id-ID')}</span>
                   </div>
                   <button 
                     onClick={() => setCheckoutStep(2)}

@@ -9,7 +9,7 @@ const Navbar = () => {
   return (
     <nav className="fixed top-0 inset-x-0 z-40 bg-mustard border-b-8 border-dark brutal-shadow px-4 py-3 flex items-center justify-between transition-transform">
       {/* Brand */}
-      <a href="#" className="text-2xl md:text-3xl font-black uppercase tracking-tighter hover:rotate-2 transition-transform border-2 border-transparent hover:border-dark px-2 bg-white" style={{ WebkitTextStroke: '1px black' }}>
+      <a href="#" className="text-xl sm:text-2xl md:text-3xl font-black uppercase tracking-tighter hover:rotate-2 transition-transform border-2 border-transparent hover:border-dark px-2 bg-white leading-tight sm:leading-none" style={{ WebkitTextStroke: '1px black' }}>
         Mama Catering
       </a>
 
