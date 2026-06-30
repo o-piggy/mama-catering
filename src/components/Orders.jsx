@@ -30,7 +30,7 @@ const Orders = () => {
               {orders.map((order) => (
                 <div key={order.id} className="border-2 border-dark brutal-shadow p-6 bg-cream relative overflow-hidden group">
                   {/* Status Ribbon */}
-                  <div className={`absolute top-4 right-[-40px] px-12 py-1 rotate-45 text-white font-bold text-sm border-2 border-dark ${order.status === 'Selesai' ? 'bg-olive' : order.status === 'Diproses' ? 'bg-mustard text-dark' : 'bg-brick'}`}>
+                  <div className={`absolute top-4 right-[-40px] px-12 py-1 rotate-45 text-white font-bold text-sm border-2 border-dark ${order.status === 'Selesai' ? 'bg-olive' : order.status === 'Diproses' ? 'bg-mustard text-dark' : order.status === 'Dikirim' ? 'bg-olive' : 'bg-brick'}`}>
                     {order.status}
                   </div>
 
@@ -47,10 +47,11 @@ const Orders = () => {
 
                   <div className="border-t-2 border-dashed border-dark pt-4 mb-4">
                     <h4 className="font-bold mb-2">Daftar Item:</h4>
-                    <ul className="list-disc list-inside space-y-1 text-sm">
-                      {order.items.map(item => (
-                        <li key={item.id}>
-                          {item.pax}x {item.name} (Rp {item.totalPrice.toLocaleString('id-ID')})
+                    <ul className="list-none space-y-2 text-sm">
+                      {order.items.map((item, idx) => (
+                        <li key={idx} className="border-l-4 border-mustard pl-3">
+                          <div className="font-bold">{item.pax}x {item.name} (Rp {item.totalPrice.toLocaleString('id-ID')})</div>
+                          <div className="text-xs text-olive font-bold">📅 {item.selectedDate || 'Tanpa Tanggal'}</div>
                         </li>
                       ))}
                     </ul>
@@ -59,11 +60,9 @@ const Orders = () => {
                   <div className="flex justify-between items-end border-t-2 border-dark pt-4">
                     <div className="text-sm">
                       <span className="font-bold">Dikirim ke:</span> {order.customerInfo.name} <br/>
-                      <span className="opacity-80">{order.customerInfo.address}</span> <br/>
-                      <span className="font-bold mt-1 inline-block">Tgl Pengiriman:</span> {order.customerInfo.deliveryDate}
+                      <span className="opacity-80">{order.customerInfo.address}</span>
                     </div>
                     
-                    {/* Fake action to simulate status change */}
                     {order.status === 'Diproses' && (
                       <div className="text-xs font-hand text-olive flex items-center gap-1 animate-pulse">
                         <Clock size={14} /> Koki sedang memasak...

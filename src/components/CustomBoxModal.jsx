@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAppStore } from '../CartContext';
-import { X, Check, ShoppingCart, Plus, Minus } from 'lucide-react';
+import { X, Check, ShoppingCart, Plus, Minus, Calendar } from 'lucide-react';
 
-const OPTIONS = {
+// Default fallback options (used when API is not connected)
+const DEFAULT_OPTIONS = {
   carbo: [
     { id: 'c1', name: 'Nasi Putih', price: 5000 },
     { id: 'c2', name: 'Nasi Merah', price: 7000 },
@@ -42,8 +43,26 @@ const OPTIONS = {
   ]
 };
 
+// Helper: Generate dates for date picker
+function generateDeliveryDates() {
+  const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const dates = [];
+  for (let i = 1; i <= 14; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    dates.push({
+      label: `${DAYS_ID[d.getDay()]}, ${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}`,
+      value: `${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}`
+    });
+  }
+  return dates;
+}
+
 const CustomBoxModal = () => {
-  const { isCustomBoxOpen, setIsCustomBoxOpen, addToCart } = useAppStore();
+  const { isCustomBoxOpen, setIsCustomBoxOpen, addToCart, riceboxOptions } = useAppStore();
+  const OPTIONS = riceboxOptions || DEFAULT_OPTIONS;
+  
   const [selections, setSelections] = useState({
     carbo: null,
     protein: null,
@@ -51,6 +70,9 @@ const CustomBoxModal = () => {
     buah: null
   });
   const [pax, setPax] = useState(1);
+  const [selectedDate, setSelectedDate] = useState('');
+
+  const deliveryDates = useMemo(() => generateDeliveryDates(), []);
 
   if (!isCustomBoxOpen) return null;
 
@@ -61,7 +83,7 @@ const CustomBoxModal = () => {
     }));
   };
 
-  const isComplete = selections.carbo && selections.protein;
+  const isComplete = selections.carbo && selections.protein && selectedDate;
 
   const pricePerPax = Object.values(selections).reduce((acc, item) => acc + (item?.price || 0), 0);
   const totalPrice = pricePerPax * pax;
@@ -77,12 +99,13 @@ const CustomBoxModal = () => {
       totalPrice,
       isCustom: true,
       customSelections: selections,
-      selectedDate: '12 Okt' // Default mock date
+      selectedDate: selectedDate
     });
     
     // Reset state and close
     setSelections({ carbo: null, protein: null, serat: null, buah: null });
     setPax(1);
+    setSelectedDate('');
     setIsCustomBoxOpen(false);
   };
 
@@ -122,7 +145,25 @@ const CustomBoxModal = () => {
         </div>
         
         <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-white">
-          <p className="text-sm mb-6 font-hand text-brick text-lg">Pilih komponen ricebox sesuai seleramu! (Wajib pilih Karbohidrat & Protein)</p>
+          <p className="text-sm mb-6 font-hand text-brick text-lg">Pilih komponen ricebox sesuai seleramu! (Wajib pilih Karbohidrat, Protein & Tanggal Pengiriman)</p>
+
+          {/* FIX Bug #2: Date Picker untuk Custom Ricebox */}
+          <div className="mb-6">
+            <h3 className="text-xl font-bold mb-3 border-b-2 border-dark inline-block flex items-center gap-2">
+              <Calendar size={20} /> Tanggal Pengiriman
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {deliveryDates.slice(0, 6).map(d => (
+                <button
+                  key={d.value}
+                  onClick={() => setSelectedDate(d.value)}
+                  className={`p-3 border-2 border-dark text-left brutal-shadow transition-all text-sm ${selectedDate === d.value ? 'bg-mustard -rotate-1 font-black' : 'bg-white hover:bg-cream font-bold'}`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          </div>
           
           {renderCategory('1. Karbohidrat', 'carbo', OPTIONS.carbo)}
           {renderCategory('2. Protein Utama', 'protein', OPTIONS.protein)}

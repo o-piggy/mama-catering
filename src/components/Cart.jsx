@@ -3,15 +3,10 @@ import { useAppStore } from '../CartContext';
 import { X, Plus, Minus, ShoppingBag } from 'lucide-react';
 
 const Cart = () => {
-  const { cartItems, removeFromCart, isCartOpen, setIsCartOpen, modalItem, closeCustomizer, addToCart, userProfile, saveProfile, addOrder, clearCart, setIsOrdersOpen } = useAppStore();
+  const { cartItems, removeFromCart, isCartOpen, setIsCartOpen, modalItem, closeCustomizer, addToCart, userProfile, saveProfile, addOrder, clearCart, setIsOrdersOpen, calculateShipping, SHIPPING_PER_DAY } = useAppStore();
   const [checkoutStep, setCheckoutStep] = useState(1);
-  const [formData, setFormData] = useState({ name: userProfile.name, whatsapp: userProfile.whatsapp, address: '', notes: '', payment: 'transfer', deliveryDate: '' });
+  const [formData, setFormData] = useState({ name: userProfile.name, whatsapp: userProfile.whatsapp, address: '', notes: '', payment: 'transfer' });
   const [orderId, setOrderId] = useState('');
-
-  // Calculate tomorrow's date for H-1 validation
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const minDate = tomorrow.toISOString().split('T')[0];
 
   // Reset step when cart opens/closes
   useEffect(() => {
@@ -19,26 +14,33 @@ const Cart = () => {
   }, [isCartOpen]);
 
   const totalPrice = cartItems.reduce((acc, item) => acc + item.totalPrice, 0);
-  const SHIPPING_FEE = 30000;
-  const grandTotal = totalPrice > 0 ? totalPrice + SHIPPING_FEE : 0;
+  const shippingFee = calculateShipping(cartItems);
+  const grandTotal = totalPrice > 0 ? totalPrice + shippingFee : 0;
+
+  // Hitung jumlah tanggal pengiriman unik untuk ditampilkan
+  const uniqueDates = [...new Set(cartItems.map(i => i.selectedDate).filter(Boolean))];
 
   const handleCheckoutSubmit = (e) => {
     e.preventDefault();
-    setOrderId('ORD-' + Math.floor(Math.random() * 1000000));
+    const newId = 'ORD-' + Math.floor(Math.random() * 1000000);
+    setOrderId(newId);
     setCheckoutStep(3);
   };
 
+  // FIX Bug #3: Gunakan orderId yang sudah dibuat, jangan buat baru
   const handlePaymentSuccess = () => {
     addOrder({
       id: orderId,
       items: cartItems,
       totalPrice: grandTotal,
+      shippingFee: shippingFee,
       customerInfo: formData,
-      status: 'Diproses' // Initial status after mock payment
+      status: 'Diproses'
     });
+    saveProfile({ name: formData.name, whatsapp: formData.whatsapp });
     clearCart();
     setIsCartOpen(false);
-    setTimeout(() => setIsOrdersOpen(true), 500); // Open orders modal to see it
+    setTimeout(() => setIsOrdersOpen(true), 500);
   };
 
   return (
@@ -125,10 +127,6 @@ const Cart = () => {
                     <input type="tel" required value={formData.whatsapp} onChange={e => setFormData({...formData, whatsapp: e.target.value})} className="w-full p-3 border-2 border-dark bg-white focus:outline-none focus:ring-4 focus:ring-mustard brutal-shadow" placeholder="0812..." />
                   </div>
                   <div>
-                    <label className="block font-bold mb-2">Tanggal Pengiriman (Min. H-1)</label>
-                    <input type="date" required min={minDate} value={formData.deliveryDate} onChange={e => setFormData({...formData, deliveryDate: e.target.value})} className="w-full p-3 border-2 border-dark bg-white focus:outline-none focus:ring-4 focus:ring-mustard brutal-shadow" />
-                  </div>
-                  <div>
                     <label className="block font-bold mb-2">Alamat Pengiriman</label>
                     <textarea required value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} className="w-full p-3 border-2 border-dark bg-white focus:outline-none focus:ring-4 focus:ring-mustard brutal-shadow min-h-[100px]" placeholder="Alamat lengkap..."></textarea>
                   </div>
@@ -163,12 +161,15 @@ const Cart = () => {
                   <div className="bg-white border-brutal p-6 brutal-shadow mb-6">
                     <h3 className="text-xl font-bold mb-4 border-b-2 border-dark inline-block pb-1">Rincian Tagihan</h3>
                     <div className="flex justify-between text-sm opacity-80 mb-2">
-                      <span>Subtotal</span>
+                      <span>Subtotal ({cartItems.length} item)</span>
                       <span>Rp {totalPrice.toLocaleString('id-ID')}</span>
                     </div>
-                    <div className="flex justify-between text-sm opacity-80 mb-4 border-b-2 border-dark border-dashed pb-4">
-                      <span>Biaya Pengiriman</span>
-                      <span>Rp {SHIPPING_FEE.toLocaleString('id-ID')}</span>
+                    <div className="flex justify-between text-sm opacity-80 mb-2">
+                      <span>Ongkir ({uniqueDates.length} hari × Rp {SHIPPING_PER_DAY.toLocaleString('id-ID')})</span>
+                      <span>Rp {shippingFee.toLocaleString('id-ID')}</span>
+                    </div>
+                    <div className="text-xs text-olive mb-4 border-b-2 border-dark border-dashed pb-4">
+                      Pengiriman: {uniqueDates.join(', ')}
                     </div>
                     <div className="text-4xl font-black text-brick mb-4">Rp {grandTotal.toLocaleString('id-ID')}</div>
                     
@@ -203,8 +204,8 @@ const Cart = () => {
                     <span>Rp {totalPrice.toLocaleString('id-ID')}</span>
                   </div>
                   <div className="flex justify-between items-center mb-4 text-sm opacity-80">
-                    <span>Ongkir</span>
-                    <span>Rp {SHIPPING_FEE.toLocaleString('id-ID')}</span>
+                    <span>Ongkir ({uniqueDates.length} hari)</span>
+                    <span>Rp {shippingFee.toLocaleString('id-ID')}</span>
                   </div>
                   <div className="flex justify-between items-center mb-4 text-xl border-t-2 border-dark pt-2">
                     <span>Total Tagihan</span>
@@ -247,7 +248,7 @@ const Cart = () => {
 };
 
 const CustomizerModal = ({ pkg, close, addToCart }) => {
-  const [pax, setPax] = useState(5);
+  const [pax, setPax] = useState(1);
   const [removedIds, setRemovedIds] = useState([]);
   const [addedAddons, setAddedAddons] = useState([]);
 
@@ -291,7 +292,7 @@ const CustomizerModal = ({ pkg, close, addToCart }) => {
       totalPrice,
       removedItems: removedIds.map(id => pkg.defaultItems.find(d => d.id === id).name),
       addedAddons: addedAddons.map(id => pkg.addons.find(a => a.id === id).name),
-      selectedDate: '12 Okt' // In a real app, this comes from the active date context
+      selectedDate: pkg.selectedDate || 'Tanpa Tanggal'
     });
     close();
   };
@@ -308,6 +309,16 @@ const CustomizerModal = ({ pkg, close, addToCart }) => {
         </div>
         
         <div className="flex-1 overflow-y-auto p-4 md:p-6">
+          {pkg.image && (
+            <div className="w-full h-40 md:h-56 mb-6 border-2 border-dark brutal-shadow bg-cream overflow-hidden relative">
+              <img src={pkg.image} alt={pkg.name} className="w-full h-full object-cover" />
+              {pkg.selectedDate && (
+                <div className="absolute top-2 right-2 bg-white px-3 py-1 font-bold text-sm border-2 border-dark brutal-shadow-sm rotate-2">
+                  {pkg.selectedDate}
+                </div>
+              )}
+            </div>
+          )}
           <div className="mb-6">
             <h3 className="text-xl font-bold mb-3 border-b-2 border-dark inline-block">Sesuaikan Lauk</h3>
             <p className="text-sm mb-4 font-hand text-brick text-lg">Hapus lauk yang tidak diinginkan untuk mendapatkan potongan harga!</p>
@@ -352,10 +363,10 @@ const CustomizerModal = ({ pkg, close, addToCart }) => {
           </div>
 
           <div>
-            <h3 className="text-xl font-bold mb-3 border-b-2 border-dark inline-block">Jumlah Porsi (Min. 5)</h3>
+            <h3 className="text-xl font-bold mb-3 border-b-2 border-dark inline-block">Jumlah Porsi (Min. 1)</h3>
             <div className="flex items-center gap-4">
               <button 
-                onClick={() => setPax(Math.max(5, pax - 1))}
+                onClick={() => setPax(Math.max(1, pax - 1))}
                 className="w-12 h-12 flex items-center justify-center bg-white border-2 border-dark brutal-shadow hover:bg-mustard"
               >
                 <Minus size={20} />

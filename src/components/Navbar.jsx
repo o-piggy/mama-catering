@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAppStore } from '../CartContext';
-import { User, Menu as MenuIcon, Package } from 'lucide-react';
+import { User, Menu as MenuIcon, Package, Shield } from 'lucide-react';
 
 const Navbar = () => {
   const { userProfile, setIsProfileOpen, setIsOrdersOpen } = useAppStore();

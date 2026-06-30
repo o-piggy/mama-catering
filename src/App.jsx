@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Menu from './components/Menu';
@@ -11,7 +11,23 @@ import ProfileModal from './components/ProfileModal';
 import CustomBoxModal from './components/CustomBoxModal';
 import Footer from './components/Footer';
 
+import AdminDashboard from './components/AdminDashboard';
+
 function App() {
+  const [currentRoute, setCurrentRoute] = useState(window.location.hash);
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      setCurrentRoute(window.location.hash);
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  if (currentRoute === '#admin') {
+    return <AdminDashboard />;
+  }
+
   return (
     <div className="relative min-h-screen pt-16">
       <Navbar />
